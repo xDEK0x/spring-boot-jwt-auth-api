@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Tester - Pruebas JWT + Argon2</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .test-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        .test-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        .test-header h3 {
+            margin: 0;
+            color: #333;
+            font-size: 1.3rem;
+        }
+        .method-badge {
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.85rem;
+        }
+        .method-GET { background: #28a745; color: white; }
+        .method-POST { background: #007bff; color: white; }
+        .method-DELETE { background: #dc3545; color: white; }
+        .method-PUT { background: #ffc107; color: black; }
+
+        .response-box {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+        }
+        .response-success {
+            border-left-color: #28a745;
+            background: #d4edda;
+        }
+        .response-error {
+            border-left-color: #dc3545;
+            background: #f8d7da;
+        }
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        .status-success { background: #28a745; }
+        .status-error { background: #dc3545; }
+        .status-pending { background: #ffc107; }
+
+        .token-display {
+            background: #e9ecef;
+            padding: 10px;
+            border-radius: 5px;
+            word-break: break-all;
+            font-size: 0.85rem;
+            margin: 10px 0;
+        }
+        .info-panel {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .test-btn {
+            width: 100%;
+            padding: 12px;
+            font-weight: 600;
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+        .test-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        pre {
+            margin: 0;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        .header-title {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        .header-title h1 {
+            color: #667eea;
+            margin: 0;
+            font-weight: bold;
+        }
+        .test-counter {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+        }
+        .counter-item {
+            text-align: center;
+        }
+        .counter-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #667eea;
+        }
+        .counter-label {
+            color: #6c757d;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header-title">
+        <h1><i class="fas fa-vial"></i> API Tester - Sistema JWT + Argon2</h1>
+        <p class="text-muted mb-0">Pruebas de endpoints protegidos con autenticación JWT</p>
+        <div class="test-counter">
+            <div class="counter-item">
+                <div class="counter-number" id="successCount">0</div>
+                <div class="counter-label">Exitosas</div>
+            </div>
+            <div class="counter-item">
+                <div class="counter-number" id="errorCount">0</div>
+                <div class="counter-label">Fallidas</div>
+            </div>
+            <div class="counter-item">
+                <div class="counter-number" id="totalCount">0</div>
+                <div class="counter-label">Total</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="info-panel">
+        <h5><i class="fas fa-info-circle"></i> Token Actual</h5>
+        <div class="token-display" id="currentToken">No hay token guardado</div>
+        <button class="btn btn-sm btn-warning" onclick="clearToken()">
+            <i class="fas fa-trash"></i> Limpiar Token
+        </button>
+    </div>
+
+    <!-- TEST 1: Health Check -->
+    <div class="test-card">
+        <div class="test-header">
+            <h3><i class="fas fa-heartbeat"></i> 1. Health Check</h3>
+            <span class="method-badge method-GET">GET</span>
+        </div>
+        <p class="text-muted">Verifica que el servidor esté funcionando (sin autenticación)</p>
+        <button class="btn btn-success test-btn" onclick="testHealth()">
+            <i class="fas fa-play"></i> Ejecutar Test
+        </button>
+        <div id="healthResponse" class="response-box" style="display:none;"></div>
+    </div>
+
+    <!-- TEST 2: Registro -->
+    <div class="test-card">
+        <div class="test-header">
+            <h3><i class="fas fa-user-plus"></i> 2. Registro de Usuario</h3>
+            <span class="method-badge method-POST">POST</span>
+        </div>
+        <p class="text-muted">Registra un nuevo usuario y obtiene un token automáticamente</p>
+        <div class="row">
+            <div class="col-md-6 mb-2">
+                <input type="text" class="form-control" id="regNombre" placeholder="Nombre" value="Test">
+            </div>
+            <div class="col-md-6 mb-2">
+                <input type="text" class="form-control" id="regApellido" placeholder="Apellido" value="Usuario">
+            </div>
+            <div class="col-md-6 mb-2">
+                <input type="email" class="form-control" id="regEmail" placeholder="Email" value="test@test.com">
+            </div>
+            <div class="col-md-6 mb-2">
+                <input type="text" class="form-control" id="regTelefono" placeholder="Teléfono (opcional)" value="123456789">
+            </div>
+            <div class="col-12 mb-2">
+                <input type="password" class="form-control" id="regPassword" placeholder="Contraseña" value="test123">
+            </div>
+        </div>
+        <button class="btn btn-primary test-btn mt-2" onclick="testRegistro()">
+            <i class="fas fa-play"></i> Ejecutar Test
+        </button>
+        <div id="registroResponse" class="response-box" style="display:none;"></div>
+    </div>
+
+    <!-- TEST 3: Login -->
+    <div class="test-card">
+        <div class="test-header">
+            <h3><i class="fas fa-sign-in-alt"></i> 3. Login</h3>
+            <span class="method-badge method-POST">POST</span>
+        </div>
+        <p class="text-muted">Inicia sesión con credenciales existentes y obtiene un token JWT</p>
+        <div class="row">
+            <div class="col-md-6 mb-2">
+                <input type="email" class="form-control" id="loginEmail" placeholder="Email" value="luca.gonzles@gmail.com">
+            </div>
+            <div class="col-md-6 mb-2">
+                <input type="password" class="form-control" id="loginPassword" placeholder="Contraseña" value="123456">
+            </div>
+        </div>
+        <button class="btn btn-primary test-btn mt-2" onclick="testLogin()">
+            <i class="fas fa-play"></i> Ejecutar Test
+        </button>
+        <div id="loginResponse" class="response-box" style="display:none;"></div>
+    </div>
+
+    <!-- TEST 4: Validar Token -->
+    <div class="test-card">
+        <div class="test-header">
+            <h3><i class="fas fa-shield-alt"></i> 4. Validar Token</h3>
+            <span class="method-badge method-POST">POST</span>
+        </div>
+        <p class="text-muted">Verifica si el token actual es válido y no ha expirado</p>
+        <button class="btn btn-info test-btn" onclick="testValidarToken()">
+            <i class="fas fa-play"></i> Ejecutar Test
+        </button>
+        <div id="validarResponse" class="response-box" style="display:none;"></div>
+    </div>
+
+    <!-- TEST 5: Listar Usuarios -->
+    <div class="test-card">
+        <div class="test-header">
+            <h3><i class="fas fa-users"></i> 5. Listar Usuarios (Protegido)</h3>
+            <span class="method-badge method-GET">GET</span>
+        </div>
+        <p class="text-muted">Obtiene la lista de todos los usuarios (requiere token JWT)</p>
+        <button class="btn btn-success test-btn" onclick="testListarUsuarios()">
+            <i class="fas fa-play"></i> Ejecutar Test
+        </button>
+        <div id="usuariosResponse" class="response-box" style="display:none;"></div>
+    </div>
+
+    <!-- TEST 6: Obtener Usuario por ID -->
+    <div class="test-card">
+        <div class="test-header">
+            <h3><i class="fas fa-user"></i> 6. Obtener Usuario por ID (Protegido)</h3>
+            <span class="method-badge method-GET">GET</span>
+        </div>
+        <p class="text-muted">Obtiene los datos de un usuario específico por su ID</p>
+        <input type="number" class="form-control mb-2" id="usuarioId" placeholder="ID del usuario" value="11">
+        <button class="btn btn-success test-btn" onclick="testObtenerUsuario()">
+            <i class="fas fa-play"></i> Ejecutar Test
+        </button>
+        <div id="usuarioResponse" class="response-box" style="display:none;"></div>
+    </div>
+
+    <!-- TEST 7: Eliminar Usuario -->
+    <div class="test-card">
+        <div class="test-header">
+            <h3><i class="fas fa-trash"></i> 7. Eliminar Usuario (Protegido)</h3>
+            <span class="method-badge method-DELETE">DELETE</span>
+        </div>
+        <p class="text-muted text-danger">⚠️ Elimina un usuario de la base de datos (acción irreversible)</p>
+        <input type="number" class="form-control mb-2" id="deleteId" placeholder="ID del usuario a eliminar">
+        <button class="btn btn-danger test-btn" onclick="testEliminarUsuario()">
+            <i class="fas fa-play"></i> Ejecutar Test
+        </button>
+        <div id="deleteResponse" class="response-box" style="display:none;"></div>
+    </div>
+
+    <!-- TEST 8: Sin Token -->
+    <div class="test-card">
+        <div class="test-header">
+            <h3><i class="fas fa-ban"></i> 8. Prueba sin Token (Debe Fallar)</h3>
+            <span class="method-badge method-GET">GET</span>
+        </div>
+        <p class="text-muted">Intenta acceder a un endpoint protegido sin token (debe retornar 401)</p>
+        <button class="btn btn-warning test-btn" onclick="testSinToken()">
+            <i class="fas fa-play"></i> Ejecutar Test
+        </button>
+        <div id="sinTokenResponse" class="response-box" style="display:none;"></div>
+    </div>
+</div>
+
+<script>
+    let successCount = 0;
+    let errorCount = 0;
+    let totalCount = 0;
+
+    function updateCounters() {
+        document.getElementById('successCount').textContent = successCount;
+        document.getElementById('errorCount').textContent = errorCount;
+        document.getElementById('totalCount').textContent = totalCount;
+    }
+
+    function updateTokenDisplay() {
+        const token = localStorage.getItem('token');
+        const tokenDisplay = document.getElementById('currentToken');
+        if (token) {
+            tokenDisplay.textContent = token.substring(0, 50) + '...';
+            tokenDisplay.style.color = '#28a745';
+        } else {
+            tokenDisplay.textContent = 'No hay token guardado';
+            tokenDisplay.style.color = '#dc3545';
+        }
+    }
+
+    function clearToken() {
+        localStorage.removeItem('token');
+        localStorage.removeItem('usuario');
+        updateTokenDisplay();
+        alert('Token eliminado');
+    }
+
+    function showResponse(elementId, data, isSuccess) {
+        totalCount++;
+        if (isSuccess) successCount++;
+        else errorCount++;
+        updateCounters();
+
+        const element = document.getElementById(elementId);
+        element.style.display = 'block';
+        element.className = isSuccess ? 'response-box response-success' : 'response-box response-error';
+
+        const statusIcon = isSuccess ? '✅' : '❌';
+        const statusText = isSuccess ? 'ÉXITO' : 'ERROR';
+
+        element.innerHTML = `
+            <strong>${statusIcon} ${statusText}</strong>
+            <hr>
+            <pre>${JSON.stringify(data, null, 2)}</pre>
+        `;
+    }
+
+    async function testHealth() {
+        try {
+            const response = await fetch('api/v1/health');
+            const data = await response.json();
+            showResponse('healthResponse', {status: response.status, data}, response.ok);
+        } catch (error) {
+            showResponse('healthResponse', {error: error.message}, false);
+        }
+    }
+
+    async function testRegistro() {
+        const usuario = {
+            nombre: document.getElementById('regNombre').value,
+            apellido: document.getElementById('regApellido').value,
+            email: document.getElementById('regEmail').value,
+            telefono: document.getElementById('regTelefono').value || null,
+            password: document.getElementById('regPassword').value
+        };
+
+        try {
+            const response = await fetch('api/v1/registro', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(usuario)
+            });
+            const data = await response.json();
+
+            if (response.ok && data.token) {
+                localStorage.setItem('token', data.token);
+                localStorage.setItem('usuario', JSON.stringify(data.usuario));
+                updateTokenDisplay();
+            }
+
+            showResponse('registroResponse', {status: response.status, data}, response.ok);
+        } catch (error) {
+            showResponse('registroResponse', {error: error.message}, false);
+        }
+    }
+
+    async function testLogin() {
+        const credenciales = {
+            email: document.getElementById('loginEmail').value,
+            password: document.getElementById('loginPassword').value
+        };
+
+        try {
+            const response = await fetch('api/v1/login', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(credenciales)
+            });
+            const data = await response.json();
+
+            if (response.ok && data.token) {
+                localStorage.setItem('token', data.token);
+                localStorage.setItem('usuario', JSON.stringify(data.usuario));
+                updateTokenDisplay();
+            }
+
+            showResponse('loginResponse', {status: response.status, data}, response.ok);
+        } catch (error) {
+            showResponse('loginResponse', {error: error.message}, false);
+        }
+    }
+
+    async function testValidarToken() {
+        const token = localStorage.getItem('token');
+        if (!token) {
+            showResponse('validarResponse', {error: 'No hay token guardado'}, false);
+            return;
+        }
+
+        try {
+            const response = await fetch('api/v1/validar-token', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({token})
+            });
+            const data = await response.json();
+            showResponse('validarResponse', {status: response.status, data}, response.ok);
+        } catch (error) {
+            showResponse('validarResponse', {error: error.message}, false);
+        }
+    }
+
+    async function testListarUsuarios() {
+        const token = localStorage.getItem('token');
+        if (!token) {
+            showResponse('usuariosResponse', {error: 'No hay token. Primero debes hacer login.'}, false);
+            return;
+        }
+
+        try {
+            const response = await fetch('api/v1/usuarios', {
+                headers: {'Authorization': `Bearer ${token}`}
+            });
+            const data = await response.json();
+            showResponse('usuariosResponse', {status: response.status, count: data.length, data}, response.ok);
+        } catch (error) {
+            showResponse('usuariosResponse', {error: error.message}, false);
+        }
+    }
+
+    async function testObtenerUsuario() {
+        const token = localStorage.getItem('token');
+        const id = document.getElementById('usuarioId').value;
+
+        if (!token) {
+            showResponse('usuarioResponse', {error: 'No hay token'}, false);
+            return;
+        }
+
+        try {
+            const response = await fetch(`api/v1/usuario/${id}`, {
+                headers: {'Authorization': `Bearer ${token}`}
+            });
+            const data = await response.json();
+            showResponse('usuarioResponse', {status: response.status, data}, response.ok);
+        } catch (error) {
+            showResponse('usuarioResponse', {error: error.message}, false);
+        }
+    }
+
+    async function testEliminarUsuario() {
+        const token = localStorage.getItem('token');
+        const id = document.getElementById('deleteId').value;
+
+        if (!token) {
+            showResponse('deleteResponse', {error: 'No hay token'}, false);
+            return;
+        }
+
+        if (!id) {
+            showResponse('deleteResponse', {error: 'Debes especificar un ID'}, false);
+            return;
+        }
+
+        if (!confirm(`¿Seguro que quieres eliminar el usuario con ID ${id}?`)) {
+            return;
+        }
+
+        try {
+            const response = await fetch(`api/v1/usuarios/${id}`, {
+                method: 'DELETE',
+                headers: {'Authorization': `Bearer ${token}`}
+            });
+            const data = response.ok ? await response.text() : await response.json();
+            showResponse('deleteResponse', {status: response.status, data}, response.ok);
+        } catch (error) {
+            showResponse('deleteResponse', {error: error.message}, false);
+        }
+    }
+
+    async function testSinToken() {
+        try {
+            const response = await fetch('api/v1/usuarios');
+            const data = await response.json();
+            const esperado401 = response.status === 401;
+            showResponse('sinTokenResponse', {
+                status: response.status,
+                esperado: 401,
+                correcto: esperado401 ? '✅ Correcto (debe fallar)' : '❌ Incorrecto',
+                data
+            }, esperado401);
+        } catch (error) {
+            showResponse('sinTokenResponse', {error: error.message}, false);
+        }
+    }
+
+    // Inicializar
+    updateTokenDisplay();
+    updateCounters();
+</script>
+</body>
+</html>
